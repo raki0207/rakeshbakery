@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useLikedProducts } from '../context/LikedProductsContext';
 import { useCart } from '../context/CartContext';
-import { products } from '../utils/productsData';
+import { useProducts } from '../hooks/useProducts';
 import { getProductDiscount, hasDiscount } from '../utils/discountUtils';
 import { MdFilterList, MdApps, MdMoreHoriz } from 'react-icons/md';
 import { FaCookie, FaBreadSlice, FaPepperHot } from 'react-icons/fa';
@@ -18,6 +18,12 @@ const Products = () => {
   const { toggleLike, isLiked } = useLikedProducts();
   const { addToCart, cartItems, updateQuantity, isInCart, getCartTotal, cartCount } = useCart();
   const navigate = useNavigate();
+
+  // Fetch products from API
+  const { products, loading, error } = useProducts({
+    category: categoryFilter !== 'All Products' ? categoryFilter : undefined,
+    search: searchQuery || undefined,
+  });
 
   // Update search query when URL parameter changes
   useEffect(() => {
@@ -63,15 +69,14 @@ const Products = () => {
     return stars;
   };
 
-  // Filter products
-  const filteredProducts = products.filter(product => {
-    const matchesCategory = categoryFilter === 'All Products' || product.category === categoryFilter;
-    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          product.category.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  // Products are already filtered by API, but we can do additional client-side filtering if needed
+  const filteredProducts = products || [];
 
   const handleViewDetails = (product) => {
+    console.log('Product data when viewing details:', product);
+    console.log('Specifications:', product.specifications);
+    console.log('Specifications type:', typeof product.specifications);
+    console.log('Is Map?', product.specifications instanceof Map);
     setSelectedProduct(product);
     setShowModal(true);
   };
@@ -150,11 +155,11 @@ const Products = () => {
           Cookies
         </button>
         <button 
-          className={`filter-button ${categoryFilter === 'Cupcakes' ? 'active' : ''}`}
-          onClick={() => setCategoryFilter('Cupcakes')}
+          className={`filter-button ${categoryFilter === 'Dessert' ? 'active' : ''}`}
+          onClick={() => setCategoryFilter('Dessert')}
         >
           <GiCupcake />
-          Cupcakes
+          Deserts
         </button>
         <button 
           className={`filter-button ${categoryFilter === 'Toast' ? 'active' : ''}`}
@@ -171,11 +176,11 @@ const Products = () => {
           Sandwich
         </button>
         <button 
-          className={`filter-button ${categoryFilter === 'Bisckets' ? 'active' : ''}`}
-          onClick={() => setCategoryFilter('Bisckets')}
+          className={`filter-button ${categoryFilter === 'Biscuits' ? 'active' : ''}`}
+          onClick={() => setCategoryFilter('Biscuits')}
         >
           <GiCookie />
-          Bisckets
+          Biscuits
         </button>
         <button 
           className={`filter-button ${categoryFilter === 'Namkeens' ? 'active' : ''}`}
@@ -234,11 +239,38 @@ const Products = () => {
           </div>
         </div>
 
+        {loading && (
+          <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+            <div className="spinner" style={{ margin: '0 auto', width: '50px', height: '50px', border: '4px solid #f3f3f3', borderTop: '4px solid #3498db', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+            <p style={{ marginTop: '20px', fontSize: '18px', color: '#666' }}>Loading products...</p>
+          </div>
+        )}
+
+        {error && !loading && (
+          <div style={{ textAlign: 'center', padding: '40px 20px', color: '#ff6b6b' }}>
+            <p style={{ fontSize: '18px', marginBottom: '10px' }}>⚠️ Error loading products</p>
+            <p style={{ fontSize: '14px', color: '#666' }}>{error}</p>
+            <p style={{ fontSize: '14px', color: '#666', marginTop: '10px' }}>Please check your backend server is running.</p>
+          </div>
+        )}
+
+        {!loading && !error && filteredProducts.length === 0 && (
+          <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+            <p style={{ fontSize: '18px', color: '#666' }}>No products found</p>
+            <p style={{ fontSize: '14px', color: '#999', marginTop: '10px' }}>Try adjusting your search or filters</p>
+          </div>
+        )}
+
         <div className="products-grid">
-        {filteredProducts.map(product => (
-          <div key={product.id} className="product-card">
+        {!loading && !error && filteredProducts.map(product => (
+          <div key={product.id} className={`product-card ${product.inStock === false ? 'sold-out' : ''}`}>
             <div className="product-image">
               <img src={product.image} alt={product.name} className="product-img" />
+              {product.inStock === false && (
+                <div className="sold-out-overlay">
+                  <div className="sold-out-badge">SOLD OUT</div>
+                </div>
+              )}
               {hasDiscount(product) && (
                 <div className="discount-badge">{getProductDiscount(product)}%</div>
               )}
@@ -280,7 +312,14 @@ const Products = () => {
                   )}
                   <span className="product-price">₹{product.price}</span>
                 </div>
-                {isInCart(product.id) && getProductQuantity(product.id) > 0 ? (
+                {product.inStock === false ? (
+                  <button 
+                    className="add-to-cart-btn sold-out-btn"
+                    disabled
+                  >
+                    Sold Out
+                  </button>
+                ) : isInCart(product.id) && getProductQuantity(product.id) > 0 ? (
                   <div className="quantity-selector">
                     <button 
                       className="quantity-btn minus-btn"
@@ -376,17 +415,47 @@ const Products = () => {
               <div className="modal-section">
                 <h3>Specifications</h3>
                 <div className="specifications-grid">
-                  {Object.entries(selectedProduct.specifications).map(([key, value]) => (
-                    <div key={key} className="spec-item">
-                      <span className="spec-label">{key}:</span>
-                      <span className="spec-value">{value}</span>
-                    </div>
-                  ))}
+                  {(() => {
+                    // Handle different formats of specifications
+                    let specs = selectedProduct.specifications;
+                    
+                    // If it's a Map, convert to object
+                    if (specs instanceof Map) {
+                      specs = Object.fromEntries(specs);
+                    }
+                    
+                    // If it's null or undefined, use empty object
+                    if (!specs) {
+                      specs = {};
+                    }
+                    
+                    // If it's already an object, ensure it's a plain object
+                    if (typeof specs === 'object' && !Array.isArray(specs)) {
+                      const keys = Object.keys(specs);
+                      if (keys.length > 0) {
+                        return keys.map((key) => (
+                          <div key={key} className="spec-item">
+                            <span className="spec-label">{key}:</span>
+                            <span className="spec-value">{specs[key]}</span>
+                          </div>
+                        ));
+                      }
+                    }
+                    
+                    return <p style={{ color: '#999', fontStyle: 'italic' }}>No specifications available</p>;
+                  })()}
                 </div>
               </div>
 
               <div className="modal-footer">
-                {isInCart(selectedProduct.id) && getProductQuantity(selectedProduct.id) > 0 ? (
+                {selectedProduct.inStock === false ? (
+                  <button 
+                    className="modal-cart-btn sold-out-btn"
+                    disabled
+                  >
+                    Sold Out
+                  </button>
+                ) : isInCart(selectedProduct.id) && getProductQuantity(selectedProduct.id) > 0 ? (
                   <div className="modal-quantity-selector">
                     <button 
                       className="modal-quantity-btn minus-btn"

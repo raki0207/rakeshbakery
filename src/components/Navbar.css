@@ -105,6 +105,27 @@
   gap: 25px;
 }
 
+.admin-quick-link {
+  padding: 10px 20px;
+  border-radius: 50px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  color: white;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  background: rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.admin-quick-link:hover,
+.admin-quick-link.active {
+  background: #ffffff;
+  color: #5a8f82;
+  transform: translateY(-2px);
+  border-color: transparent;
+}
+
 /* Search Bar Styles */
 .navbar-search-container {
   position: relative;
@@ -662,6 +683,11 @@
     align-items: center;
   }
 
+  .admin-quick-link {
+    padding: 8px 14px;
+    font-size: 0.85rem;
+  }
+
   /* Adjust icon sizes on mobile */
   .cart-icon,
   .like-icon {
@@ -788,6 +814,11 @@
 
   .navbar-actions {
     gap: 10px;
+  }
+
+  .admin-quick-link {
+    padding: 6px 12px;
+    font-size: 0.8rem;
   }
 
   .cart-icon,

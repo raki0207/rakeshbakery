@@ -56,6 +56,7 @@
 .animate-in .just-arrived-grid .just-arrived-card:nth-child(1) { transition-delay: 0.1s; }
 .animate-in .just-arrived-grid .just-arrived-card:nth-child(2) { transition-delay: 0.2s; }
 .animate-in .just-arrived-grid .just-arrived-card:nth-child(3) { transition-delay: 0.3s; }
+.animate-in .just-arrived-grid .just-arrived-card:nth-child(4) { transition-delay: 0.4s; }
 
 .animate-in .why-choose-grid .why-choose-card:nth-child(1) { transition-delay: 0.1s; }
 .animate-in .why-choose-grid .why-choose-card:nth-child(2) { transition-delay: 0.2s; }
@@ -1018,6 +1019,55 @@ section {
   }
 }
 
+/* Sold Out Styles */
+.sold-out-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  border-radius: inherit;
+}
+
+.sold-out-badge {
+  background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 30px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  text-transform: uppercase;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.just-arrived-card.sold-out {
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+
+.just-arrived-card.sold-out:hover {
+  transform: translateY(0);
+}
+
+.sold-out-btn {
+  background: #6c757d !important;
+  color: white !important;
+  cursor: not-allowed !important;
+  opacity: 0.7 !important;
+}
+
+.sold-out-btn:hover {
+  background: #6c757d !important;
+  transform: none !important;
+}
+
 .just-arrived-content {
   padding: 20px;
 }
@@ -1352,7 +1402,7 @@ section {
   padding: 60px 0;
   position: relative;
   z-index: 1;
-  height: 74vh;
+  height: 20%;
 }
 
 .testimonials-header {
@@ -2205,7 +2255,7 @@ section {
   }
   
   .quantity-selector-home {
-    width: 100%;
+    width: 50%;
     justify-content: center;
   }
 
@@ -2795,17 +2845,24 @@ section {
     grid-template-columns: 1fr;
   }
 
+  .add-to-cart-btn-home{
+    width: 70%;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 10px;
+  }
+
   /* Quantity Selector Mobile Styles */
   .quantity-selector-home {
-    width: 100%;
+    width: 60%;
     justify-content: center;
     gap: 6px;
     padding: 4px 10px;
   }
 
   .quantity-btn-home {
-    width: 26px;
-    height: 26px;
+    width: 16px;
+    height: 16px;
   }
 
   .quantity-btn-home svg {
@@ -2838,7 +2895,7 @@ section {
     min-width: 36px;
   }
   .testimonials-section{
-    height: 150vh;
+    height: 28%;
   }
 }
 

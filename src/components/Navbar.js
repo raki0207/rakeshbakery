@@ -3,10 +3,10 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { FaShoppingCart, FaUserCircle, FaHeart } from 'react-icons/fa';
 import { useLikedProducts } from '../context/LikedProductsContext';
 import { useCart } from '../context/CartContext';
-import { products } from '../utils/productsData';
+import { productAPI } from '../services/api';
 import './Navbar.css';
 
-const Navbar = ({ onLoginClick, isLoggedIn, onLogout }) => {
+const Navbar = ({ onLoginClick, isLoggedIn, onLogout, isAdminSession = false }) => {
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showSearchInput, setShowSearchInput] = useState(false);
@@ -14,6 +14,7 @@ const Navbar = ({ onLoginClick, isLoggedIn, onLogout }) => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [allProducts, setAllProducts] = useState([]);
   const dropdownRef = useRef(null);
   const searchRef = useRef(null);
   const { likedCount } = useLikedProducts();
@@ -28,10 +29,25 @@ const Navbar = ({ onLoginClick, isLoggedIn, onLogout }) => {
     onLogout();
   };
 
-  // Filter products based on search query
+  // Fetch all products from MongoDB on component mount
   useEffect(() => {
-    if (searchQuery.trim().length > 0) {
-      const results = products.filter(product =>
+    const fetchProducts = async () => {
+      try {
+        const data = await productAPI.getAllProducts({ limit: 1000 });
+        const productsArray = Array.isArray(data) ? data : (data.products || []);
+        setAllProducts(productsArray);
+      } catch (error) {
+        console.error('Error fetching products for search:', error);
+        setAllProducts([]);
+      }
+    };
+    fetchProducts();
+  }, []);
+
+  // Filter products based on search query from MongoDB data
+  useEffect(() => {
+    if (searchQuery.trim().length > 0 && allProducts.length > 0) {
+      const results = allProducts.filter(product =>
         product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         product.category.toLowerCase().includes(searchQuery.toLowerCase())
       ).slice(0, 5); // Limit to 5 suggestions
@@ -41,7 +57,7 @@ const Navbar = ({ onLoginClick, isLoggedIn, onLogout }) => {
       setSearchResults([]);
       setShowSuggestions(false);
     }
-  }, [searchQuery]);
+  }, [searchQuery, allProducts]);
 
   // Handle search input change
   const handleSearchChange = (e) => {
@@ -179,6 +195,16 @@ const Navbar = ({ onLoginClick, isLoggedIn, onLogout }) => {
         
         <div className="navbar-actions">
           {/* Search Icon or Search Bar */}
+          {isAdminSession && (
+            <NavLink
+              to="/admin/products"
+              className="admin-quick-link"
+              onClick={closeMobileMenu}
+            >
+              Add Product
+            </NavLink>
+          )}
+
           <div className="navbar-search-container" ref={searchRef}>
             {!showSearchInput ? (
               <button onClick={handleSearchIconClick} className="search-icon-button" title="Search products">
@@ -216,20 +242,23 @@ const Navbar = ({ onLoginClick, isLoggedIn, onLogout }) => {
                 {/* Search Suggestions */}
                 {showSuggestions && searchResults.length > 0 && (
                   <div className="search-suggestions">
-                    {searchResults.map(product => (
-                      <div
-                        key={product.id}
-                        className="search-suggestion-item"
-                        onClick={() => handleSuggestionClick(product)}
-                      >
-                        <img src={product.image} alt={product.name} className="suggestion-image" />
-                        <div className="suggestion-info">
-                          <div className="suggestion-name">{product.name}</div>
-                          <div className="suggestion-category">{product.category}</div>
+                    {searchResults.map(product => {
+                      const productId = product.id || product._id;
+                      return (
+                        <div
+                          key={productId}
+                          className="search-suggestion-item"
+                          onClick={() => handleSuggestionClick(product)}
+                        >
+                          <img src={product.image} alt={product.name} className="suggestion-image" />
+                          <div className="suggestion-info">
+                            <div className="suggestion-name">{product.name}</div>
+                            <div className="suggestion-category">{product.category}</div>
+                          </div>
+                          <div className="suggestion-price">₹{product.price}</div>
                         </div>
-                        <div className="suggestion-price">₹{product.price}</div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </>

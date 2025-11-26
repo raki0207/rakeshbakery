@@ -102,7 +102,7 @@ const Footer = () => {
         {/* WhatsApp Button */}
         {showFloatingButtons && (
           <a
-            href={`https://wa.me/${process.env.REACT_APP_PHONE_NUMBER}?text=Hello%20I%20would%20like%20to%20know%20more%20about%20your%20bakery%20products.`}
+            href={`https://wa.me/91${process.env.REACT_APP_PHONE_NUMBER}?text=Hello%20I%20would%20like%20to%20know%20more%20about%20your%20bakery%20products.`}
             target="_blank"
             rel="noopener noreferrer"
             className={`floating-btn whatsapp-btn ${isAnimating ? 'emerging-from-star' : isReturning ? 'returning-to-star' : ''}`}

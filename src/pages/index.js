@@ -7,6 +7,7 @@ import {
 import { useLikedProducts } from '../context/LikedProductsContext';
 import { useCart } from '../context/CartContext';
 import { getProductDiscount, hasDiscount } from '../utils/discountUtils';
+import { useJustArrivedProducts, useJustBakedProducts } from '../hooks/useProducts';
 
 const Home = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -37,6 +38,20 @@ const Home = () => {
     awardsWon: 0
   });
   const [hasAnimated, setHasAnimated] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+
+  // Fetch products from API
+  const { 
+    products: justArrivedProductsFromAPI, 
+    loading: justArrivedLoading, 
+    error: justArrivedError 
+  } = useJustArrivedProducts();
+  
+  const { 
+    products: justBakedProductsFromAPI, 
+    loading: justBakedLoading, 
+    error: justBakedError 
+  } = useJustBakedProducts();
 
   // Hero slideshow images
   const heroImages = [
@@ -45,176 +60,43 @@ const Home = () => {
     `${process.env.PUBLIC_URL}/bakerimg.png`
   ];
 
-  // Individual catalogues for sections
-  const justArrivedCatalogue = useMemo(() => ([
-    {
-      id: 201,
-      name: 'Midnight Belgian Chocolate Cake',
-      category: 'Cake',
-      originalPrice: 2099,
-      price: 1799,
-      discount: 14,
-      rating: 4.9,
-      reviews: 189,
-      image: `${process.env.PUBLIC_URL}/Midnight-Belgian-Chocolate-Cake.png`,
-      shortDescription: 'Velvety dark chocolate sponge layered with espresso-infused ganache and cocoa nib crunch.',
-      fullDescription: 'Our pastry chefs finish this showstopper with a glossy Belgian chocolate mirror glaze, gold-dusted cocoa nibs, and a hazelnut praline base for an irresistible texture contrast.',
-      features: ['Single-origin Belgian cocoa', 'Eggless option available', 'Complimentary chocolate plaque', 'Delivered in insulated packaging', 'Perfect for celebrations'],
-      specifications: { 'Size': '1.8 kg', 'Serves': '14 people', 'Allergens': 'Gluten, Dairy, Nuts', 'Best Before': '48 hours refrigerated' },
-      arrivalDate: '2025-11-12',
-      isFresh: true,
-      freshnessTag: 'Baked Today'
-    },
-    {
-      id: 202,
-      name: 'Pistachio Raspberry Entremet',
-      category: 'Dessert',
-      originalPrice: 1899,
-      price: 1599,
-      discount: 16,
-      rating: 4.8,
-      reviews: 121,
-      image: `${process.env.PUBLIC_URL}/Almond-Pain-au-Chocolat.jpg`,
-      shortDescription: 'Layers of pistachio sponge, raspberry confit, and vanilla bean bavarois finished with a velvet spray.',
-      fullDescription: 'Inspired by French patisserie, this entremet combines nutty pistachio mousse, tart raspberry gel, and crunchy pistachio feuilletine for a refined dessert experience.',
-      features: ['Gluten-light sponge', 'Vibrant raspberry heart', 'Natural colouring only', 'Gift-ready magnetic box', 'Ideal for fine dining menus'],
-      specifications: { 'Size': '1.2 kg', 'Serves': '10 people', 'Allergens': 'Nuts, Dairy, Eggs', 'Best Before': '36 hours refrigerated' },
-      arrivalDate: '2025-11-10',
-      isFresh: true,
-      freshnessTag: 'Chef’s pick'
-    },
-
-    {
-      id: 203,
-      name: 'Salted Caramel Éclair Box',
-      category: 'Pastry',
-      originalPrice: 899,
-      price: 749,
-      discount: 17,
-      rating: 4.7,
-      reviews: 96,
-      image: `${process.env.PUBLIC_URL}/Almond-Pain-au-Chocolat.jpg`,
-      shortDescription: 'Six choux éclairs filled with Madagascar vanilla cream and topped with salted caramel glaze.',
-      fullDescription: 'Each éclair is piped to order, dipped in amber caramel, and garnished with house-made almond brittle for a delightful crunch in every bite.',
-      features: ['Madagascar vanilla beans', 'Small batch caramel', 'Crunchy almond brittle topping', 'Delivered chilled', 'Perfect for gifting'],
-      specifications: { 'Pieces': '6 éclairs', 'Allergens': 'Gluten, Dairy, Eggs, Nuts', 'Best Before': '24 hours refrigerated', 'Serving Suggestion': 'Best enjoyed chilled' },
-      arrivalDate: '2025-11-14',
-      isFresh: true,
-      freshnessTag: 'Hand-piped'
-    },
-    {
-      id: 204,
-      name: 'Pumpkin Spice Basque Cheesecake',
-      category: 'Dessert',
-      originalPrice: 1899,
-      price: 1499,
-      discount: 18,
-      rating: 4.6,
-      reviews: 87,
-      image: `${process.env.PUBLIC_URL}/Pumpkin-Spice-Basque-Cheesecake.png`,
-      shortDescription: 'Silky Basque cheesecake with roasted pumpkin purée, warming spices, and torched sugar crust.',
-      fullDescription: 'We slow-bake our seasonal cheesecake for a rustic caramelised finish, pairing autumn spices with locally sourced pumpkin for a melt-in-the-mouth texture.',
-      features: ['Roasted heirloom pumpkin', 'Cinnamon-ginger spice blend', 'Naturally gluten-free base', 'Caramelised sugar top', 'Autumn limited release'],
-      specifications: { 'Size': '1.3 kg', 'Serves': '12 people', 'Allergens': 'Dairy, Eggs', 'Best Before': '48 hours refrigerated' },
-      arrivalDate: '2025-11-19',
-      isFresh: true,
-      freshnessTag: 'Seasonal drop'
+  // Update products from API
+  useEffect(() => {
+    if (justArrivedProductsFromAPI && justArrivedProductsFromAPI.length > 0) {
+      // Ensure image paths are correct
+      const formattedProducts = justArrivedProductsFromAPI.map(product => ({
+        ...product,
+        image: product.image.startsWith('http') || product.image.startsWith('/') 
+          ? product.image 
+          : `${process.env.PUBLIC_URL}${product.image}`
+      }));
+      setJustArrivedProducts(formattedProducts.slice(0, 6));
     }
-  ]), []);
-
-  const justBakedCatalogue = useMemo(() => ([
-    {
-      id: 301,
-      name: 'Heirloom Tomato Focaccia',
-      category: 'Bread',
-      originalPrice: 599,
-      price: 499,
-      discount: 17,
-      rating: 4.9,
-      reviews: 142,
-      image: `${process.env.PUBLIC_URL}/Heirloom-Tomato-Focaccia.png`,
-      shortDescription: 'Olive oil infused focaccia topped with heirloom tomatoes, sea salt flakes, and garden rosemary.',
-      fullDescription: 'Fermented for 30 hours for maximum flavour, this focaccia boasts a crisp crust and pillowy crumb, finished with extra virgin olive oil right out of the oven.',
-      features: ['Cold-pressed olive oil', 'Naturally leavened dough', 'Seasonal tomato medley', 'Vegan friendly', 'Baked on stone deck'],
-      specifications: { 'Size': '12 x 12 inches', 'Allergens': 'Gluten', 'Best Before': '24 hours', 'Serving Suggestion': 'Serve warm with dips' },
-      arrivalDate: '2025-11-12',
-      isFresh: true,
-      freshnessTag: 'Oven Hot'
-    },
-    {
-      id: 302,
-      name: 'Butter Croissant Box',
-      category: 'Pastry',
-      originalPrice: 699,
-      price: 579,
-      discount: 17,
-      rating: 4.9,
-      reviews: 176,
-      image: `${process.env.PUBLIC_URL}/All-Butter-French-Croissant.jpg`,
-      shortDescription: 'Six flaky, hand-laminated croissants made with French butter and slow-fermented dough.',
-      fullDescription: 'Our signature croissants are rolled over three days to achieve 81 layers of buttery perfection. Each batch is baked every morning for the crispiest exterior and custard-soft interior.',
-      features: ['Imported French butter', 'Three-day lamination', 'Light, honeycomb crumb', 'Delivered warm every morning', 'Free mini jam jars', 'Eggless option on request'],
-      specifications: { 'Pieces': '6 croissants', 'Allergens': 'Gluten, Dairy', 'Serving Suggestion': 'Best warm', 'Best Before': '12 hours' },
-      arrivalDate: '2025-11-11',
-      isFresh: true,
-      freshnessTag: 'Baked at dawn'
-    },
-    {
-      id: 303,
-      name: 'Garlic Herb Knotted Rolls',
-      category: 'Bread',
-      originalPrice: 349,
-      price: 289,
-      discount: 17,
-      rating: 4.7,
-      reviews: 102,
-      image: `${process.env.PUBLIC_URL}/Almond-Pain-au-Chocolat.jpg`,
-      shortDescription: 'Twelve pillowy dinner rolls brushed with garlic herb butter and sprinkled with smoked sea salt.',
-      fullDescription: 'Each knot is hand-rolled, proofed to perfection, and basted with clarified butter infused with roasted garlic, thyme, and parsley.',
-      features: ['Hand-shaped knots', 'Roasted garlic butter', 'Smoked sea salt finish', 'Reheat-friendly packaging', 'Ideal for family dinners'],
-      specifications: { 'Pieces': '12 rolls', 'Allergens': 'Gluten, Dairy', 'Best Before': '24 hours', 'Serving Suggestion': 'Warm before serving' },
-      arrivalDate: '2025-11-10',
-      isFresh: true,
-      freshnessTag: 'Batch of the day'
-    },
-    {
-      id: 304,
-      name: 'Classic Brioche Loaf',
-      category: 'Bread',
-      originalPrice: 449,
-      price: 379,
-      discount: 16,
-      rating: 4.8,
-      reviews: 118,
-      image: `${process.env.PUBLIC_URL}/Classic-Peanut-Butter-Spread.png`,
-      shortDescription: 'Rich, buttery brioche loaf with a tender crumb and glossy crust, perfect for French toast.',
-      fullDescription: 'Made with cultured butter and free-range eggs, our brioche loaf is slow-fermented overnight for delicate sweetness and aroma.',
-      features: ['Cultured butter', 'Overnight fermentation', 'Perfect for French toast', 'Keeps moist for 48 hours', 'Available sliced on request'],
-      specifications: { 'Weight': '600 g', 'Allergens': 'Gluten, Dairy, Eggs', 'Best Before': '48 hours', 'Serving Suggestion': 'Toast lightly and serve with jam' },
-      arrivalDate: '2025-11-09',
-      isFresh: true,
-      freshnessTag: 'Chef’s bake'
-    }
-  ]), []);
+  }, [justArrivedProductsFromAPI]);
 
   useEffect(() => {
-    const now = new Date();
-    const sortedCatalogue = [...justArrivedCatalogue].sort(
-      (a, b) => new Date(b.arrivalDate) - new Date(a.arrivalDate)
-    );
+    if (justBakedProductsFromAPI && justBakedProductsFromAPI.length > 0) {
+      // Ensure image paths are correct
+      const formattedProducts = justBakedProductsFromAPI.map(product => ({
+        ...product,
+        image: product.image.startsWith('http') || product.image.startsWith('/') 
+          ? product.image 
+          : `${process.env.PUBLIC_URL}${product.image}`
+      }));
+      setJustBakedProducts(formattedProducts.slice(0, 8));
+    }
+  }, [justBakedProductsFromAPI]);
 
-    const recentArrivals = sortedCatalogue.filter((item) => {
-      const arrivalDate = new Date(item.arrivalDate);
-      if (Number.isNaN(arrivalDate.getTime())) {
-        return false;
-      }
-      const diffInDays = (now - arrivalDate) / (1000 * 60 * 60 * 24);
-      return diffInDays <= 10;
-    });
 
-    const arrivalsToShow = recentArrivals.length > 0 ? recentArrivals : sortedCatalogue;
-    setJustArrivedProducts(arrivalsToShow.slice(0, 6));
-  }, [justArrivedCatalogue]);
+  // Detect mobile viewport
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     if (justArrivedProducts.length === 0) {
@@ -224,22 +106,14 @@ const Home = () => {
       return;
     }
 
-    if (justArrivedProducts.length <= 3 && justArrivedIndex !== 0) {
+    const productsPerView = isMobile ? 4 : 3;
+    if (justArrivedProducts.length <= productsPerView && justArrivedIndex !== 0) {
       setJustArrivedIndex(0);
     } else if (justArrivedIndex >= justArrivedProducts.length) {
       setJustArrivedIndex(0);
     }
-  }, [justArrivedProducts, justArrivedIndex]);
+  }, [justArrivedProducts, justArrivedIndex, isMobile]);
 
-  useEffect(() => {
-    const sortedCatalogue = [...justBakedCatalogue].sort(
-      (a, b) => new Date(b.arrivalDate) - new Date(a.arrivalDate)
-    );
-
-    const freshItems = sortedCatalogue.filter((item) => item.isFresh);
-    const fallbackFreshItems = freshItems.length > 0 ? freshItems : sortedCatalogue;
-    setJustBakedProducts(fallbackFreshItems.slice(0, 8));
-  }, [justBakedCatalogue]);
 
   useEffect(() => {
     if (justBakedProducts.length === 0) {
@@ -249,44 +123,49 @@ const Home = () => {
       return;
     }
 
-    if (justBakedProducts.length <= 3 && justBakedIndex !== 0) {
+    const productsPerView = isMobile ? 4 : 3;
+    if (justBakedProducts.length <= productsPerView && justBakedIndex !== 0) {
       setJustBakedIndex(0);
     } else if (justBakedIndex >= justBakedProducts.length) {
       setJustBakedIndex(0);
     }
-  }, [justBakedProducts, justBakedIndex]);
+  }, [justBakedProducts, justBakedIndex, isMobile]);
 
   const visibleJustArrivedProducts = useMemo(() => {
-    if (justArrivedProducts.length <= 3) {
+    const productsPerView = isMobile ? 4 : 3;
+    
+    if (justArrivedProducts.length <= productsPerView) {
       return justArrivedProducts;
     }
 
-    const endIndex = justArrivedIndex + 3;
+    const endIndex = justArrivedIndex + productsPerView;
 
     if (endIndex <= justArrivedProducts.length) {
       return justArrivedProducts.slice(justArrivedIndex, endIndex);
     }
 
     const firstBatch = justArrivedProducts.slice(justArrivedIndex);
-    const remainingCount = 3 - firstBatch.length;
+    const remainingCount = productsPerView - firstBatch.length;
     return [...firstBatch, ...justArrivedProducts.slice(0, remainingCount)];
-  }, [justArrivedProducts, justArrivedIndex]);
+  }, [justArrivedProducts, justArrivedIndex, isMobile]);
 
   const visibleJustBakedProducts = useMemo(() => {
-    if (justBakedProducts.length <= 3) {
+    const productsPerView = isMobile ? 4 : 3;
+    
+    if (justBakedProducts.length <= productsPerView) {
       return justBakedProducts;
     }
 
-    const endIndex = justBakedIndex + 3;
+    const endIndex = justBakedIndex + productsPerView;
 
     if (endIndex <= justBakedProducts.length) {
       return justBakedProducts.slice(justBakedIndex, endIndex);
     }
 
     const firstBatch = justBakedProducts.slice(justBakedIndex);
-    const remainingCount = 3 - firstBatch.length;
+    const remainingCount = productsPerView - firstBatch.length;
     return [...firstBatch, ...justBakedProducts.slice(0, remainingCount)];
-  }, [justBakedProducts, justBakedIndex]);
+  }, [justBakedProducts, justBakedIndex, isMobile]);
 
   // Render star rating
   const renderStars = (rating) => {
@@ -328,19 +207,21 @@ const Home = () => {
   };
 
   const handleNextJustArrived = () => {
-    if (justArrivedProducts.length <= 3) {
+    const productsPerView = isMobile ? 4 : 3;
+    if (justArrivedProducts.length <= productsPerView) {
       return;
     }
 
-    setJustArrivedIndex((prevIndex) => (prevIndex + 3) % justArrivedProducts.length);
+    setJustArrivedIndex((prevIndex) => (prevIndex + productsPerView) % justArrivedProducts.length);
   };
 
   const handleNextJustBaked = () => {
-    if (justBakedProducts.length <= 3) {
+    const productsPerView = isMobile ? 4 : 3;
+    if (justBakedProducts.length <= productsPerView) {
       return;
     }
 
-    setJustBakedIndex((prevIndex) => (prevIndex + 3) % justBakedProducts.length);
+    setJustBakedIndex((prevIndex) => (prevIndex + productsPerView) % justBakedProducts.length);
   };
 
   const handleAddToCart = (product, event) => {
@@ -598,7 +479,21 @@ const Home = () => {
         <div className="container">
           <h2 className="gradient-text-primary">Just Arrived</h2>
           <p className="subtitle">Check out our latest additions to the collection</p>
-          {justArrivedProducts.length > 3 && (
+          
+          {justArrivedLoading && (
+            <div style={{ textAlign: 'center', padding: '40px' }}>
+              <div className="spinner" style={{ margin: '0 auto' }}></div>
+              <p>Loading products...</p>
+            </div>
+          )}
+          
+          {justArrivedError && !justArrivedLoading && (
+            <div style={{ textAlign: 'center', padding: '20px', color: '#ff6b6b' }}>
+              <p>Error loading products. Please try again later.</p>
+            </div>
+          )}
+          
+          {!justArrivedLoading && !justArrivedError && justArrivedProducts.length > (isMobile ? 4 : 3) && (
             <div className="just-arrived-controls">
               <button
                 type="button"
@@ -610,10 +505,15 @@ const Home = () => {
             </div>
           )}
           <div className="just-arrived-grid">
-            {visibleJustArrivedProducts.map(product => (
-              <div key={product.id} className="just-arrived-card">
+            {!justArrivedLoading && visibleJustArrivedProducts.map(product => (
+              <div key={product.id} className={`just-arrived-card ${product.inStock === false ? 'sold-out' : ''}`}>
                 <div className="just-arrived-image">
                   <img src={product.image} alt={product.name} className="just-arrived-img" />
+                  {product.inStock === false && (
+                    <div className="sold-out-overlay">
+                      <div className="sold-out-badge">SOLD OUT</div>
+                    </div>
+                  )}
                   {hasDiscount(product) && (
                     <div className="discount-badge">{getProductDiscount(product)}%</div>
                   )}
@@ -656,7 +556,14 @@ const Home = () => {
                       )}
                       <span className="product-price">₹{product.price}</span>
                     </div>
-                    {isInCart(product.id) && getProductQuantity(product.id) > 0 ? (
+                    {product.inStock === false ? (
+                      <button
+                        className="add-to-cart-btn-home sold-out-btn"
+                        disabled
+                      >
+                        Sold Out
+                      </button>
+                    ) : isInCart(product.id) && getProductQuantity(product.id) > 0 ? (
                       <div className="quantity-selector-home">
                         <button
                           className="quantity-btn-home minus-btn"
@@ -704,7 +611,21 @@ const Home = () => {
         <div className="container">
           <h2 className="gradient-text-primary">Fresherly Baked</h2>
           <p className="subtitle">Straight from our ovens — limited batches every morning</p>
-          {justBakedProducts.length > 3 && (
+          
+          {justBakedLoading && (
+            <div style={{ textAlign: 'center', padding: '40px' }}>
+              <div className="spinner" style={{ margin: '0 auto' }}></div>
+              <p>Loading products...</p>
+            </div>
+          )}
+          
+          {justBakedError && !justBakedLoading && (
+            <div style={{ textAlign: 'center', padding: '20px', color: '#ff6b6b' }}>
+              <p>Error loading products. Please try again later.</p>
+            </div>
+          )}
+          
+          {!justBakedLoading && !justBakedError && justBakedProducts.length > (isMobile ? 4 : 3) && (
             <div className="just-arrived-controls">
               <button
                 type="button"
@@ -716,10 +637,15 @@ const Home = () => {
             </div>
           )}
           <div className="just-arrived-grid">
-            {visibleJustBakedProducts.map((product) => (
-              <div key={product.id} className="just-arrived-card">
+            {!justBakedLoading && visibleJustBakedProducts.map((product) => (
+              <div key={product.id} className={`just-arrived-card ${product.inStock === false ? 'sold-out' : ''}`}>
                 <div className="just-arrived-image">
                   <img src={product.image} alt={product.name} className="just-arrived-img" />
+                  {product.inStock === false && (
+                    <div className="sold-out-overlay">
+                      <div className="sold-out-badge">SOLD OUT</div>
+                    </div>
+                  )}
                   {hasDiscount(product) && (
                     <div className="discount-badge">{getProductDiscount(product)}%</div>
                   )}
@@ -764,7 +690,14 @@ const Home = () => {
                       )}
                       <span className="product-price">₹{product.price}</span>
                     </div>
-                    {isInCart(product.id) && getProductQuantity(product.id) > 0 ? (
+                    {product.inStock === false ? (
+                      <button
+                        className="add-to-cart-btn-home sold-out-btn"
+                        disabled
+                      >
+                        Sold Out
+                      </button>
+                    ) : isInCart(product.id) && getProductQuantity(product.id) > 0 ? (
                       <div className="quantity-selector-home">
                         <button
                           className="quantity-btn-home minus-btn"
@@ -1308,17 +1241,28 @@ const Home = () => {
               <div className="modal-section">
                 <h3>Specifications</h3>
                 <div className="specifications-grid">
-                  {Object.entries(selectedProduct.specifications).map(([key, value]) => (
-                    <div key={key} className="spec-item">
-                      <span className="spec-label">{key}:</span>
-                      <span className="spec-value">{value}</span>
-                    </div>
-                  ))}
+                  {selectedProduct.specifications && typeof selectedProduct.specifications === 'object' && Object.keys(selectedProduct.specifications).length > 0 ? (
+                    Object.entries(selectedProduct.specifications).map(([key, value]) => (
+                      <div key={key} className="spec-item">
+                        <span className="spec-label">{key}:</span>
+                        <span className="spec-value">{value}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p style={{ color: '#999', fontStyle: 'italic' }}>No specifications available</p>
+                  )}
                 </div>
               </div>
 
               <div className="modal-footer">
-                {isInCart(selectedProduct.id) && getProductQuantity(selectedProduct.id) > 0 ? (
+                {selectedProduct.inStock === false ? (
+                  <button
+                    className="modal-cart-btn sold-out-btn"
+                    disabled
+                  >
+                    Sold Out
+                  </button>
+                ) : isInCart(selectedProduct.id) && getProductQuantity(selectedProduct.id) > 0 ? (
                   <div className="modal-quantity-selector-home">
                     <button
                       className="modal-quantity-btn-home minus-btn"

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import './Login.css';
 import { auth, db } from '../firebase/config';
 import { 
@@ -32,6 +32,12 @@ const Login = ({ onClose, onLoginSuccess }) => {
   const [resetEmail, setResetEmail] = useState('');
   const [resetMessage, setResetMessage] = useState('');
   const [resetError, setResetError] = useState('');
+  const [isAdminMode, setIsAdminMode] = useState(false);
+  const [adminSecretKey, setAdminSecretKey] = useState('');
+  const [adminAccessGranted, setAdminAccessGranted] = useState(false);
+  const [adminNotice, setAdminNotice] = useState({ text: '', tone: 'info' });
+
+  const ADMIN_ACCESS_KEY = process.env.REACT_APP_ADMIN_ACCESS_KEY || 'raki-admin-panel';
 
   // Array of images for the carousel
   const images = [
@@ -51,6 +57,66 @@ const Login = ({ onClose, onLoginSuccess }) => {
 
     return () => clearInterval(interval);
   }, [images.length]);
+
+  const toggleAdminMode = useCallback(() => {
+    setIsAdminMode((prev) => {
+      const next = !prev;
+
+      if (next) {
+        setIsSignUp(false);
+      } else {
+        setAdminSecretKey('');
+        setAdminAccessGranted(false);
+      }
+
+      setAdminNotice({
+        text: next ? 'Admin portal unlocked. Enter the secret key to proceed.' : 'Admin portal hidden.',
+        tone: next ? 'success' : 'info'
+      });
+
+      return next;
+    });
+  }, [setIsSignUp]);
+
+  const handleAdminUnlock = useCallback(() => {
+    if (adminSecretKey.trim() === ADMIN_ACCESS_KEY) {
+      setAdminAccessGranted(true);
+      setAdminNotice({
+        text: 'Admin key accepted. Continue with your admin credentials.',
+        tone: 'success'
+      });
+    } else {
+      setAdminAccessGranted(false);
+      setAdminNotice({
+        text: 'Invalid admin key.',
+        tone: 'error'
+      });
+    }
+  }, [adminSecretKey, ADMIN_ACCESS_KEY]);
+
+  useEffect(() => {
+    const handleSecretToggle = (event) => {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        toggleAdminMode();
+      }
+    };
+
+    window.addEventListener('keydown', handleSecretToggle);
+    return () => window.removeEventListener('keydown', handleSecretToggle);
+  }, [toggleAdminMode]);
+
+  useEffect(() => {
+    if (!adminNotice.text) {
+      return;
+    }
+
+    const timeoutId = setTimeout(() => {
+      setAdminNotice({ text: '', tone: 'info' });
+    }, 4000);
+
+    return () => clearTimeout(timeoutId);
+  }, [adminNotice]);
 
   const handleChange = (e) => {
     setFormData({
@@ -110,6 +176,12 @@ const Login = ({ onClose, onLoginSuccess }) => {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
+
+    if (isAdminMode && !adminAccessGranted) {
+      setError('Enter the correct admin key before logging in.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -217,7 +289,7 @@ const Login = ({ onClose, onLoginSuccess }) => {
         
         // Trigger login success callback
         if (onLoginSuccess) {
-          onLoginSuccess(userCredential.user);
+          onLoginSuccess(userCredential.user, { admin: isAdminMode });
         }
       }
     } catch (error) {
@@ -260,7 +332,7 @@ const Login = ({ onClose, onLoginSuccess }) => {
         <button className="close-btn" onClick={onClose}>×</button>
         
         {/* Image Carousel Section */}
-        <div className="login-image-section">
+        <div className="login-image-section" onDoubleClick={toggleAdminMode}>
           <div className="image-carousel">
             {images.map((image, index) => (
               <div
@@ -283,12 +355,52 @@ const Login = ({ onClose, onLoginSuccess }) => {
 
         {/* Login Form Section */}
         <div className="login-container">
-          <h2>{isSignUp ? 'Sign Up' : 'Login'}</h2>
+          <h2>{isAdminMode ? 'Admin Login' : (isSignUp ? 'Sign Up' : 'Login')}</h2>
+
+          {isAdminMode && (
+            <div className={`admin-mode-banner ${adminAccessGranted ? 'granted' : 'locked'}`}>
+              {adminAccessGranted ? 'Admin mode unlocked. Use admin account credentials.' : 'Admin mode locked. Provide the secret key to continue.'}
+            </div>
+          )}
           
           {error && <div className="error-message">{error}</div>}
           {successMessage && <div className="success-message">{successMessage}</div>}
+          {adminNotice.text && (
+            <div className={`admin-notice ${adminNotice.tone}`}>
+              {adminNotice.text}
+            </div>
+          )}
           
           <form onSubmit={handleSubmit}>
+            {isAdminMode && (
+              <div className="form-group admin-secret-form">
+                <label htmlFor="adminKey">Admin Access Key</label>
+                <div className="admin-secret-input-group">
+                  <input
+                    type="password"
+                    id="adminKey"
+                    name="adminKey"
+                    value={adminSecretKey}
+                    onChange={(e) => setAdminSecretKey(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAdminUnlock();
+                      }
+                    }}
+                    placeholder="Enter admin access key"
+                  />
+                  <button
+                    type="button"
+                    className="admin-secret-btn"
+                    onClick={handleAdminUnlock}
+                  >
+                    Unlock
+                  </button>
+                </div>
+              </div>
+            )}
+
             {isSignUp && (
               <>
                 <div className="form-group">
@@ -425,7 +537,13 @@ const Login = ({ onClose, onLoginSuccess }) => {
           <div className="toggle-form">
             <p>
               {isSignUp ? 'Already have an account?' : "Don't have an account?"}
-              <span onClick={() => setIsSignUp(!isSignUp)}>
+              <span
+                className={isAdminMode ? 'disabled-toggle' : ''}
+                onClick={() => {
+                  if (isAdminMode) return;
+                  setIsSignUp(!isSignUp);
+                }}
+              >
                 {isSignUp ? ' Login' : ' Sign Up'}
               </span>
             </p>

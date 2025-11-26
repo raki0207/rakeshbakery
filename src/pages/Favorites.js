@@ -104,9 +104,14 @@ const Favorites = () => {
               : product.price;
             
             return (
-              <div key={product.id} className="favorite-card">
+              <div key={product.id} className={`favorite-card ${product.inStock === false ? 'sold-out' : ''}`}>
                 <div className="favorite-image">
                   <img src={product.image} alt={product.name} className="favorite-img" />
+                  {product.inStock === false && (
+                    <div className="sold-out-overlay">
+                      <div className="sold-out-badge">SOLD OUT</div>
+                    </div>
+                  )}
                   {productHasDiscount && (
                     <div className="fav-discount-badge">{getProductDiscount(product)}%</div>
                   )}
@@ -149,7 +154,14 @@ const Favorites = () => {
                       >
                         View Details
                       </button>
-                      {isInCart(product.id) && getProductQuantity(product.id) > 0 ? (
+                      {product.inStock === false ? (
+                        <button 
+                          className="add-to-cart-btn sold-out-btn"
+                          disabled
+                        >
+                          Sold Out
+                        </button>
+                      ) : isInCart(product.id) && getProductQuantity(product.id) > 0 ? (
                         <div className="quantity-selector">
                           <button 
                             className="quantity-btn minus-btn"
@@ -253,17 +265,28 @@ const Favorites = () => {
               <div className="modal-section">
                 <h3>Specifications</h3>
                 <div className="specifications-grid">
-                  {Object.entries(selectedProduct.specifications).map(([key, value]) => (
-                    <div key={key} className="spec-item">
-                      <span className="spec-label">{key}:</span>
-                      <span className="spec-value">{value}</span>
-                    </div>
-                  ))}
+                  {selectedProduct.specifications && typeof selectedProduct.specifications === 'object' && Object.keys(selectedProduct.specifications).length > 0 ? (
+                    Object.entries(selectedProduct.specifications).map(([key, value]) => (
+                      <div key={key} className="spec-item">
+                        <span className="spec-label">{key}:</span>
+                        <span className="spec-value">{value}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p style={{ color: '#999', fontStyle: 'italic' }}>No specifications available</p>
+                  )}
                 </div>
               </div>
 
               <div className="modal-footer">
-                {isInCart(selectedProduct.id) && getProductQuantity(selectedProduct.id) > 0 ? (
+                {selectedProduct.inStock === false ? (
+                  <button 
+                    className="modal-cart-btn sold-out-btn"
+                    disabled
+                  >
+                    Sold Out
+                  </button>
+                ) : isInCart(selectedProduct.id) && getProductQuantity(selectedProduct.id) > 0 ? (
                   <div className="modal-quantity-selector">
                     <button 
                       className="modal-quantity-btn minus-btn"

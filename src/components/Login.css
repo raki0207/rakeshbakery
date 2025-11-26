@@ -299,6 +299,17 @@
   text-decoration: underline;
 }
 
+.toggle-form .disabled-toggle {
+  color: #bdbdbd;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.toggle-form .disabled-toggle:hover {
+  color: #bdbdbd;
+  text-decoration: none;
+}
+
 /* Terms and Conditions */
 .terms-section {
   text-align: center;
@@ -324,6 +335,83 @@
 .terms-section a:hover {
   color: #45a049;
   text-decoration: underline;
+}
+
+.admin-mode-banner {
+  border: 1px dashed #d4e157;
+  background: rgba(255, 249, 196, 0.6);
+  color: #827717;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.admin-mode-banner.locked {
+  border-color: #ffb74d;
+  background: rgba(255, 224, 178, 0.6);
+  color: #e65100;
+}
+
+.admin-mode-banner.granted {
+  border-color: #81c784;
+  background: rgba(200, 230, 201, 0.6);
+  color: #1b5e20;
+}
+
+.admin-notice {
+  font-size: 13px;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  border-left: 4px solid;
+}
+
+.admin-notice.info {
+  background: #e3f2fd;
+  color: #0d47a1;
+  border-color: #42a5f5;
+}
+
+.admin-notice.success {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border-color: #4caf50;
+}
+
+.admin-notice.error {
+  background: #ffebee;
+  color: #c62828;
+  border-color: #ef5350;
+}
+
+.admin-secret-form label {
+  color: #222;
+  font-weight: 600;
+}
+
+.admin-secret-input-group {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-secret-input-group input {
+  flex: 1;
+}
+
+.admin-secret-btn {
+  padding: 0 18px;
+  background: #212121;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.admin-secret-btn:hover {
+  background: #000;
 }
 
 /* Responsive Design */

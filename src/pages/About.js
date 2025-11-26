@@ -270,7 +270,7 @@ const About = () => {
             </div>
             <div className="touch-info-item">
               <span className="touch-info-icon"><FaPhone /></span>
-              <span>+1 (555) 123-4567</span>
+              <span>+91 {process.env.REACT_APP_PHONE_NUMBER}</span>
             </div>
             <div className="touch-info-item">
               <span className="touch-info-icon"><FaMapMarkerAlt /></span>
